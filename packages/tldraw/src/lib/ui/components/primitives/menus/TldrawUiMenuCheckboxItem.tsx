@@ -7,6 +7,7 @@ import { TLUiTranslationKey } from '../../../hooks/useTranslation/TLUiTranslatio
 import { useDirection, useTranslation } from '../../../hooks/useTranslation/useTranslation'
 import { TldrawUiIcon, TLUiIconJsx } from '../TldrawUiIcon'
 import { TldrawUiKbd } from '../TldrawUiKbd'
+import { TldrawUiTooltip } from '../TldrawUiTooltip'
 import { useTldrawUiMenuContext } from './TldrawUiMenuContext'
 
 /** @public */
@@ -19,6 +20,7 @@ export interface TLUiMenuCheckboxItemProps<
 	kbd?: string
 	title?: string
 	label?: TranslationKey | { [key: string]: TranslationKey }
+	description?: TranslationKey | { [key: string]: TranslationKey }
 	lang?: string
 	readonlyOk?: boolean
 	onSelect(source: TLUiEventSource): Promise<void> | void
@@ -34,7 +36,9 @@ export function TldrawUiMenuCheckboxItem<
 >({
 	id,
 	kbd,
+	title,
 	label,
+	description,
 	lang,
 	readonlyOk,
 	onSelect,
@@ -52,15 +56,19 @@ export function TldrawUiMenuCheckboxItem<
 
 	const labelToUse = unwrapLabel(label, menuType)
 	const labelStr = labelToUse ? msg(labelToUse as TLUiTranslationKey) : undefined
+	const descriptionToUse = unwrapLabel(description, menuType)
+	const descriptionStr = descriptionToUse ? msg(descriptionToUse as TLUiTranslationKey) : undefined
+	const titleStr = descriptionStr ? undefined : (title ?? labelStr)
 
 	switch (menuType) {
 		case 'menu': {
-			return (
+			const item = (
 				<_DropdownMenu.CheckboxItem
 					dir={dir}
 					lang={lang}
 					className="tlui-button tlui-button__menu tlui-button__checkbox"
-					title={labelStr}
+					title={titleStr}
+					aria-description={descriptionStr}
 					onSelect={(e) => {
 						onSelect?.(sourceId)
 						preventDefault(e)
@@ -81,15 +89,24 @@ export function TldrawUiMenuCheckboxItem<
 					{kbd && <TldrawUiKbd>{kbd}</TldrawUiKbd>}
 				</_DropdownMenu.CheckboxItem>
 			)
+
+			return descriptionStr ? (
+				<TldrawUiTooltip content={descriptionStr} side="right">
+					{item}
+				</TldrawUiTooltip>
+			) : (
+				item
+			)
 		}
 		case 'context-menu': {
-			return (
+			const item = (
 				<_ContextMenu.CheckboxItem
 					key={id}
 					className="tlui-button tlui-button__menu tlui-button__checkbox"
 					dir={dir}
 					lang={lang}
-					title={labelStr}
+					title={titleStr}
+					aria-description={descriptionStr}
 					onSelect={(e) => {
 						onSelect(sourceId)
 						preventDefault(e)
@@ -109,6 +126,14 @@ export function TldrawUiMenuCheckboxItem<
 					)}
 					{kbd && <TldrawUiKbd>{kbd}</TldrawUiKbd>}
 				</_ContextMenu.CheckboxItem>
+			)
+
+			return descriptionStr ? (
+				<TldrawUiTooltip content={descriptionStr} side="right">
+					{item}
+				</TldrawUiTooltip>
+			) : (
+				item
 			)
 		}
 		default: {
